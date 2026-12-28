@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Height lineup</title>
+<meta name="claude:search" content="A one-puzzle sorting game styled as a police height lineup. Drag eight name cards, all called George, into order from shortest to tallest, submit one guess, then see all eight as black silhouettes at true relative scale against a yellow height chart. Also: height guessing game, ordering puzzle, party game prototype.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--wall:#ffcf33;--line:#d9a400;--ink:#17130a;--card:#fffdf4;--red:#c3201f;--row:clamp(44px,calc((100dvh - 226px)/8),60px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--wall)}
+body{margin:0;background:var(--wall);color:var(--ink);font:500 16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2{font:700 34px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
+p{margin:4px 0 0}
+main{max-width:560px;margin:auto;padding:14px 16px 24px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.end{font-weight:700;margin:10px 0 4px}
+.end+ol+.end{margin:4px 0 10px}
+#list{list-style:none;margin:0;padding:0;position:relative;height:calc(var(--row)*8)}
+#list li{position:absolute;inset:0 0 auto;height:var(--row);padding:3px 0;transition:transform .16s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#list li.drag{transition:none;z-index:2;cursor:grabbing}
+.card{height:100%;display:flex;align-items:center;background:var(--card);border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.drag .card{box-shadow:0 8px 0 #17130a40;transform:scale(1.02)}
+.num{flex:0 0 38px;align-self:stretch;display:grid;place-items:center;background:var(--ink);color:var(--wall);font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.name{flex:1;padding-left:12px;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card button{flex:0 0 44px;align-self:stretch;border:0;border-left:1px solid #17130a2e;background:none;display:grid;place-items:center}
+.card button[aria-disabled=true]{opacity:.25}
+.card svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.go{display:block;width:100%;min-height:52px;border:0;border-radius:6px;background:var(--red);color:#fff;font-weight:700;font-size:18px}
+#reveal h2:focus{outline:0}
+.stage{margin:12px calc(50% - 50vw) 0;overflow-x:auto;overscroll-behavior-x:contain;background:var(--wall)}
+.stage svg{display:block;margin:auto}
+.stage text{font-family:Barlow,system-ui,sans-serif;font-weight:700;font-size:13px}
+.fig{animation:in .35s both}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.plain{display:block;margin:10px auto;min-height:44px;padding:0 18px;background:none;border:2px solid var(--ink);border-radius:6px;font-weight:700}
+#rows{list-style:none;margin:12px 0 14px;padding:0;background:var(--card);border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+#rows li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;border-top:1px solid #17130a2e}
+#rows li:first-child{border:0}
+#rows .num{min-height:62px}
+#rows div{padding:7px 10px 7px 12px;font-size:14px}
+#rows b{display:block;font-size:17px;line-height:1.25}
+#rows .res{text-align:right;padding-left:0;white-space:nowrap}
+.miss{color:var(--red);font-weight:700}.hit{font-weight:700}
+.note{font-size:14px;margin:0 0 14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="play">
+  <h1>Line up the Georges</h1>
+  <p>Drag or use the arrows. You get one guess.</p>
+  <p class="end">Shortest</p>
+  <ol id="list"></ol>
+  <p class="end">Tallest</p>
+  <button class="go" id="submit">Submit my lineup</button>
+</section>
+<section id="reveal" hidden>
+  <h2 id="score" tabindex="-1"></h2>
+  <p id="remark"></p>
+  <div class="stage" id="stage" tabindex="0" role="img"></div>
+  <button class="plain" id="zoom"></button>
+  <ol id="rows"></ol>
+  <p class="note">Silhouettes are original, generic figures. The highest point of each one, hair and ears included, sits at the listed height.</p>
+  <button class="go" id="again">Play again</button>
+</section>
+<div id="say" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+</main>
+<script>
+{
+/* ===== THE CAST: edit this list to swap characters =====
+   name     shown on the card          short   label in the lineup
+   inches   height, sets the answer    figure  a key from FIGURES below
+   estimate true = marked "Estimate"   note    where the number comes from */
+const CAST = [
+  {name:'George Shrinks',       short:'Shrinks',    inches:3,  figure:'child',   estimate:false, note:'Height from the TV series'},
+  {name:'Curious George',       short:'Curious',    inches:24, figure:'monkey',  estimate:true,  note:'No official height found'},
+  {name:'George Pig',           short:'Pig',        inches:29, figure:'piglet',  estimate:false, note:'Peppa Pig World park'},
+  {name:'George Costanza',      short:'Costanza',   inches:65, figure:'stocky',  estimate:true,  note:'Based on the actor'},
+  {name:'George Jetson',        short:'Jetson',     inches:70, figure:'spaceman',estimate:true,  note:'Described as average height'},
+  {name:'George Clooney',       short:'Clooney',    inches:71, figure:'suit',    estimate:false, note:'Commonly listed height'},
+  {name:'George Washington',    short:'Washington', inches:74, figure:'colonial',estimate:false, note:'Mount Vernon'},
+  {name:'George of the Jungle', short:'Jungle',     inches:75, figure:'wild',    estimate:true,  note:'Based on the film actor'},
+];
+
+/* Original silhouettes. Each is drawn 100 units tall (0 = top, 100 = floor), w wide. */
+const limb = (d, w) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const shape = d => `<path d="${d}"/>`;
+const man = ({sh=8.5, wa=6.5, hip=6.8, arm=3.4, elbow=1.2, hand=0, head=4.5}) => {
+  const c = 14, side = k => {
+    const x = v => c + k*v;
+    return limb(`M${x(sh-1)} 19.5L${x(sh+elbow)} 34L${x(sh+hand)} 48`, arm)
+      + shape(`M${x(0)} 47L${x(hip)} 47Q${x(hip+.2)} 60 ${x(hip-1.2)} 72L${x(hip-1.8)} 95Q${x(hip+1.6)} 97 ${x(hip+1.4)} 100L${x(1.4)} 100L${x(1.6)} 74L${x(.5)} 55L${x(0)} 55Z`);
+  };
+  return `<ellipse cx="${c}" cy="7" rx="${head}" ry="6.6"/><ellipse cx="${c-head}" cy="7.4" rx="1" ry="1.7"/><ellipse cx="${c+head}" cy="7.4" rx="1" ry="1.7"/>`
+    + shape(`M${c-2.3} 11h4.6v4.5Q${c+sh} 16 ${c+sh} 20L${c+wa} 36L${c+hip} 50H${c-hip}L${c-wa} 36L${c-sh} 20Q${c-sh} 16 ${c-2.3} 15.5Z`)
+    + side(1) + side(-1);
+};
+const FIGURES = {
+  child:{w:46, art:`<path d="M10 19Q9 2 23 0Q37 1 36 19Q35 35 23 35Q11 35 10 19Z"/><path d="M8 17Q9 1 24 0Q33 0 37 9L42 14Q30 13 22 14Z"/>`
+    + shape('M19 32h8v5q8 1 8 8l1 24H10l1-24q0-7 8-8Z') + limb('M33 42L41 31L42 20', 5.5) + limb('M13 42L7 54L8 65', 5.5)
+    + shape('M10.500 66h25l-1 28q4 2 3 6H25l-1-24h-2l-1 24H8q-1-4 3-6Z')},
+  monkey:{w:66, art:`<ellipse cx="30" cy="19" rx="15" ry="19"/><circle cx="14" cy="19" r="6.500"/><circle cx="46" cy="19" r="6.500"/><ellipse cx="30" cy="54" rx="13" ry="21"/>`
+    + limb('M21 42L9 56L11 74', 6) + limb('M39 42L50 55L48 73', 6) + limb('M24 68L18 82L22 95', 7.5) + limb('M36 68L42 82L38 95', 7.5)
+    + shape('M12 100q0-7 8-7h6v7Zm36 0q0-7-8-7h-6v7Z') + limb('M38 68Q60 84 61 62Q61 48 54 50Q50 53 55 57', 3.2)},
+  piglet:{w:66, art:`<ellipse cx="30" cy="24" rx="19" ry="18"/><ellipse cx="28" cy="61" rx="20" ry="25"/>`
+    + shape('M42 17Q50 19 57 18Q61 18 61 25Q61 33 57 33Q48 33 42 36Z') + shape('M13 20Q9 9 15 0Q26 3 28 12Z') + shape('M30 10Q34 1 44 1Q47 10 41 18Z')
+    + limb('M15 50L8 64', 7) + limb('M41 50L51 60', 7) + shape('M11 76h14v18l2 6H11Zm19 0h14v18l2 6H30Z') + limb('M9 72Q1 74 2 67Q4 62 7 66Q8 71 1 76', 2)},
+  stocky:{w:28, art:man({sh:9.4, wa:9.8, hip:8.8, arm:4, elbow:1.8, hand:-.6, head:4.9}) + shape('M4.500 36h19l.5 15h-20Z') + shape('M9.300 5Q14-.8 18.700 5Z')},
+  spaceman:{w:28, art:man({sh:8, wa:5.6, hip:5.8, arm:3, elbow:2, hand:1.5}) + shape('M9.500 7Q8 0 15 0Q20 0 18.700 6Z')
+    + shape('M6 14Q6 11 8.500 11Q11 11 11 14V22H6Zm11 0Q17 11 19.500 11Q22 11 22 14V22H17Z') + shape('M7.800 40h12.400l1 14h-14.400Z')},
+  suit:{w:28, art:man({sh:9, wa:6.8, hip:7, arm:3.5, elbow:1, hand:.2}) + shape('M9.300 7Q8.500 0 14 0Q20 0 18.700 7Z') + shape('M7.500 34h13l1.800 20H15l-1-4-1 4H5.700Z')},
+  colonial:{w:31, art:man({sh:8.6, wa:6.4, hip:6, arm:3.6, elbow:1.4, hand:1}) + shape('M9 8Q8 0 14 0Q20 0 19 8l1.500 2-2 3h-9l-2-3Z')
+    + shape('M7.500 34h13L25 73q-4 2-7 0L14 52l-4 21q-3 2-7 0Z') + limb('M24.500 48L28 99', 1.3) + `<circle cx="24.500" cy="47" r="1.900"/>`},
+  wild:{w:29, art:man({sh:10.4, wa:6.8, hip:7, arm:4.3, elbow:1.6, hand:-.3, head:4.8})
+    + shape('M7 18Q5.500 11 8 5Q10 0 14.500 0Q19.500 .5 20.500 6Q22.500 12 21 18L18.500 15.500L14 16.500L9.500 15.500Z') + shape('M6.800 46h14.400l.8 20h-7l-1-9-1 9h-7Z')},
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const ft = n => n < 12 ? `${n} in` : `${Math.floor(n/12)} ft${n%12 ? ` ${n%12} in` : ''}`;
+const answer = CAST.map((_, i) => i).sort((a, b) => CAST[a].inches - CAST[b].inches);
+const right = (id, pos) => CAST[id].inches === CAST[answer[pos]].inches; // ties count either way
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+let order = [], done = false, big = false, drag = null;
+
+/* ---------- sorting ---------- */
+const list = $('list'), items = [];
+list.style.height = `calc(var(--row)*${CAST.length})`;
+CAST.forEach((c, id) => {
+  const li = document.createElement('li');
+  li.innerHTML = `<div class="card"><span class="num"></span><span class="name">${esc(c.name)}</span>
+    <button data-d="-1" aria-label="Move ${esc(c.name)} up">${icon('M5 15l7-7 7 7')}</button>
+    <button data-d="1" aria-label="Move ${esc(c.name)} down">${icon('M5 9l7 7 7-7')}</button></div>`;
+  items[id] = li;
+  // Arrows act on finger-up: browsers drop the click from a quick tap right after a drag.
+  // The click handler stays for keyboards and screen readers.
+  li.querySelectorAll('button').forEach(b => {
+    const step = () => move(id, order.indexOf(id) + +b.dataset.d, true, b);
+    let last = -1e9;
+    b.onpointerup = e => {
+      if (e.button || drag || !b.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+      last = e.timeStamp; step();
+    };
+    b.onclick = e => { if (e.timeStamp - last > 700) step(); };
+  });
+  li.onpointerdown = e => {
+    if (e.target.closest('button') || e.button || drag) return;
+    e.preventDefault();
+    const h = li.offsetHeight, top = list.getBoundingClientRect().top;
+    drag = {id, h, pid:e.pointerId, grab:e.clientY - top - order.indexOf(id)*h, y:e.clientY};
+    li.setPointerCapture(e.pointerId);
+    li.classList.add('drag');
+    follow(); drag.raf = requestAnimationFrame(edge);
+  };
+  li.onpointermove = e => { if (drag?.pid === e.pointerId) { drag.y = e.clientY; follow(); } };
+  li.onpointerup = li.onpointercancel = li.onlostpointercapture = e => {
+    if (drag?.pid !== e.pointerId) return;
+    cancelAnimationFrame(drag.raf); drag = null;
+    li.classList.remove('drag'); settle();
+    say(`${c.name}, position ${order.indexOf(id)+1}`);
+  };
+});
+const say = t => { $('say').textContent = t; };
+function follow() {
+  const {id, h, grab, y} = drag, max = (order.length-1)*h;
+  const pos = Math.max(0, Math.min(max, y - list.getBoundingClientRect().top - grab));
+  const to = Math.round(pos/h);
+  if (to !== order.indexOf(id)) move(id, to);
+  items[id].style.transform = `translateY(${pos}px)`;
+}
+function edge() { // scroll the page when a card is held near the top or bottom edge
+  if (!drag) return;
+  const by = drag.y < 50 ? -6 : drag.y > innerHeight - 50 ? 6 : 0;
+  if (by) { scrollBy(0, by); follow(); }
+  drag.raf = requestAnimationFrame(edge);
+}
+function place() {
+  order.forEach((id, i) => {
+    const li = items[id], [up, down] = li.querySelectorAll('button');
+    if (drag?.id !== id) li.style.transform = `translateY(calc(var(--row)*${i}))`;
+    li.querySelector('.num').textContent = i + 1;
+    up.setAttribute('aria-disabled', i === 0);
+    down.setAttribute('aria-disabled', i === order.length - 1);
+  });
+}
+function settle() { // keep the reading order the same as the visual order
+  const f = document.activeElement;
+  place();
+  order.forEach((id, i) => { if (list.children[i] !== items[id]) list.insertBefore(items[id], list.children[i] || null); });
+  if (list.contains(f) && f !== document.activeElement) f.focus({preventScroll:true});
+}
+function move(id, to, final, btn) {
+  if (to < 0 || to >= order.length) return;
+  order.splice(order.indexOf(id), 1); order.splice(to, 0, id);
+  if (!final) return place();
+  btn?.focus({preventScroll:true}); settle();
+  say(`${CAST[id].name}, position ${to+1}`);
+}
+function shuffle() {
+  order = CAST.map((_, i) => i);
+  do for (let i = order.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1)); [order[i], order[j]] = [order[j], order[i]];
+  } while (order.filter(right).length > 2); // never start nearly solved
+}
+
+/* ---------- reveal ---------- */
+function draw() {
+  if (!done) return;
+  const view = document.documentElement.clientWidth, W = Math.min(view, 900) * (big ? 2.1 : 1);
+  const n = answer.length, axis = 26, minCol = 27, gap = 3;
+  const tallest = Math.max(...CAST.map(c => c.inches));
+  const wide = c => FIGURES[c.figure].w * c.inches / 100;
+  const cols = answer.map(i => CAST[i]);
+  const used = k => cols.reduce((t, c) => t + Math.max(minCol, wide(c)*k + gap), 0);
+  let k = 12; while (k > .5 && used(k) > W - axis - 6) k -= .02; // k = pixels per inch, the same for everyone
+  const top = 22, floor = top + tallest*k, H = floor + 112, spare = (W - axis - 6 - used(k)) / n;
+  let s = '';
+  for (let f = 1; f*12 <= tallest + 4; f++) {
+    const y = floor - f*12*k;
+    s += `<path d="M0 ${y}H${W}" stroke="#17130a" stroke-width="1" opacity=".55"/><path d="M0 ${y+6*k}H${W}" stroke="#d9a400"/><text x="4" y="${y-3}">${f}'</text>`;
+  }
+  s += `<rect y="${floor}" width="${W}" height="112" fill="#17130a"/>`;
+  let x = axis, tiny = '';
+  cols.forEach((c, i) => {
+    const w = Math.max(minCol, wide(c)*k + gap) + spare, m = x + w/2, F = FIGURES[c.figure], z = c.inches*k/100, ok = right(order[i], i);
+    s += `<g class="fig" data-in="${c.inches}" style="animation-delay:${i*90}ms"><g color="#17130a" fill="#17130a" transform="translate(${m - F.w*z/2} ${floor - 100*z}) scale(${z})">${F.art}</g></g>`;
+    s += `<text transform="translate(${m-4.5} ${floor+8}) rotate(90)" fill="#fffdf4">${esc(c.short)}</text>`;
+    s += ok ? `<circle cx="${m}" cy="${floor+97}" r="10" fill="#ffcf33"/><path d="M${m-5} ${floor+97}l3.500 4 6-8" fill="none" stroke="#17130a" stroke-width="2.500"/>`
+            : `<circle cx="${m}" cy="${floor+97}" r="9" fill="none" stroke="#ff8d85" stroke-width="2"/><path d="M${m-3.5} ${floor+93.5}l7 7m0-7l-7 7" stroke="#ff8d85" stroke-width="2.500"/>`;
+    if (c.inches*k < 30) { // too small to spot: ring them, and add a labelled magnifier
+      const r = 31, cx = Math.max(m, r + 30), cy = floor - 47*k, mag = Math.max(2, Math.round(40/(c.inches*k))), zz = mag*z, ring = c.inches*k/2 + 6;
+      tiny += `<g id="lens"><path d="M${m} ${floor - c.inches*k/2 - ring}L${cx-4} ${cy+r}" stroke="#c3201f" stroke-width="2"/><circle cx="${m}" cy="${floor - c.inches*k/2}" r="${ring}" fill="none" stroke="#c3201f" stroke-width="2"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fffdf4" stroke="#c3201f" stroke-width="3"/><g color="#17130a" fill="#17130a" transform="translate(${cx - F.w*zz/2} ${cy-50*zz}) scale(${zz})">${F.art}</g>
+        <text x="${cx}" y="${cy-r-19}" text-anchor="middle" stroke="#ffcf33" stroke-width="4" paint-order="stroke">${esc(c.short)}<tspan x="${cx}" dy="14">${mag}x zoom</tspan></text></g>`;
+    }
+    x += w;
+  });
+  $('stage').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}${tiny}</svg>`;
+  $('zoom').textContent = big ? 'See the whole lineup' : 'Take a closer look';
+}
+function reveal() {
+  done = true; big = false;
+  const hits = order.filter(right).length, n = order.length;
+  $('play').hidden = true; $('reveal').hidden = false;
+  $('score').textContent = `${hits} of ${n} in the right spot`;
+  $('remark').textContent = hits === n ? 'Perfect lineup. Case closed.' : hits >= 5 ? 'Sharp eye, detective.' : hits >= 2 ? 'A few Georges slipped past you.' : 'The Georges got away with it.';
+  $('stage').setAttribute('aria-label', 'Lineup at true scale, shortest to tallest: ' + answer.map(i => `${CAST[i].name}, ${ft(CAST[i].inches)}`).join('; '));
+  $('rows').innerHTML = answer.map((id, i) => {
+    const c = CAST[id], ok = right(id, order.indexOf(id));
+    return `<li><span class="num">${i+1}</span><div><b>${esc(c.name)}</b>${c.estimate ? 'Estimate. ' : ''}${esc(c.note)}</div>
+      <div class="res"><b>${c.estimate ? 'about ' : ''}${ft(c.inches)}</b><span class="${ok ? 'hit' : 'miss'}">${ok ? '✓ Correct' : `✗ You said ${order.indexOf(id)+1}`}</span></div></li>`;
+  }).join('');
+  draw(); scrollTo(0, 0); $('score').focus({preventScroll:true});
+}
+function play() {
+  done = false; shuffle(); settle();
+  $('reveal').hidden = true; $('play').hidden = false; scrollTo(0, 0);
+}
+$('submit').onclick = reveal;
+$('again').onclick = play;
+$('zoom').onclick = () => { big = !big; draw(); $('stage').scrollLeft = 0; };
+let seen = document.documentElement.clientWidth;
+addEventListener('resize', () => { const w = document.documentElement.clientWidth; if (w !== seen) { seen = w; draw(); } });
+
+function start(d) {
+  const ok = Array.isArray(d?.order) && d.order.length === CAST.length && CAST.every((_, i) => d.order.includes(i));
+  if (!ok) return play();
+  order = d.order; settle(); if (d.done) reveal();
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({order, done}));
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+}
+</script>
+</body>
+</html>
