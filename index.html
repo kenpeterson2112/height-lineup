@@ -3,91 +3,109 @@
 <head>
 <meta charset="utf-8">
 <title>Height lineup prototype</title>
-<meta name="claude:search" content="A one-puzzle sorting game styled as a police height lineup. Drag eight name cards, all called George, into order from shortest to tallest, submit one guess, then see all eight as black silhouettes at true relative scale against a yellow height chart. Also: height guessing game, ordering puzzle, party game prototype.">
+<meta name="claude:search" content="A one-puzzle sorting game styled as a police height lineup. Drag nine face circles, all called George, along one line from shortest to tallest and submit one guess. The faces then shuffle into the right order and silhouettes rise under them at true relative scale against a yellow height chart. Also: height guessing game, ordering puzzle, party game prototype.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;700&display=swap">
 <style>
-:root{color-scheme:light;--wall:#ffcf33;--line:#d9a400;--ink:#17130a;--card:#fffdf4;--red:#c3201f;--row:clamp(44px,calc((100dvh - 226px)/8),60px)}
+:root{color-scheme:light;--wall:#ffcf33;--ink:#17130a;--card:#fffdf4;--red:#c3201f}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{background:var(--wall)}
 body{margin:0;background:var(--wall);color:var(--ink);font:500 16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
-h1,h2{font:700 34px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
+h1{font:700 34px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
+h1:focus{outline:0}
 p{margin:4px 0 0}
-main{max-width:560px;margin:auto;padding:14px 16px 24px}
+.wrap{max-width:560px;margin:auto;padding:14px 16px 0}
+.wrap+.wrap,.stage+.wrap{padding-top:12px;padding-bottom:24px}
+#remark{min-height:23px}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.end{font-weight:700;margin:10px 0 4px}
-.end+ol+.end{margin:4px 0 10px}
-#list{list-style:none;margin:0;padding:0;position:relative;height:calc(var(--row)*8)}
-#list li{position:absolute;inset:0 0 auto;height:var(--row);padding:3px 0;transition:transform .16s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
-#list li.drag{transition:none;z-index:2;cursor:grabbing}
-.card{height:100%;display:flex;align-items:center;background:var(--card);border:2px solid var(--ink);border-radius:6px;overflow:hidden}
-.drag .card{box-shadow:0 8px 0 #17130a40;transform:scale(1.02)}
-.num{flex:0 0 38px;align-self:stretch;display:grid;place-items:center;background:var(--ink);color:var(--wall);font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif}
-.name{flex:1;padding-left:12px;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card button{flex:0 0 44px;align-self:stretch;border:0;border-left:1px solid #17130a2e;background:none;display:grid;place-items:center}
-.card button[aria-disabled=true]{opacity:.25}
-.card svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.stage{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+#room{position:relative;margin:auto}
+#room>svg{position:absolute;inset:0;display:block}
+#room svg text{font:700 13px Barlow,system-ui,sans-serif}
+#line{list-style:none;margin:0;padding:0;position:absolute;left:0;top:0;width:100%;height:0}
+#line li{position:absolute;left:0;top:0;transition:transform .16s;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:8px}
+.done #line li{transition-duration:.6s;cursor:default;touch-action:auto}
+.face{display:block;margin:auto;border:2px solid var(--ink);border-radius:50%;overflow:hidden;background:var(--card);transition:transform .16s,width .3s,height .3s}
+.face svg,.face img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.on .face{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.done .on .face{border-color:var(--ink);box-shadow:none}
+.tag{position:absolute;left:50%;writing-mode:vertical-rl;transform:translateX(-50%);color:var(--card);font-weight:700;font-size:14px;line-height:1;white-space:nowrap}
+.on .tag{color:var(--wall)}.done .tag{color:var(--card)}
+#line li.drag{transition:none;z-index:3;cursor:grabbing}
+.drag .face{transform:translateY(-26px) scale(1.3)}
+.fig{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+.done .face{transition:transform .9s cubic-bezier(.2,.8,.3,1),width .3s,height .3s}
+.late{opacity:0;transition:opacity .3s}.shown .late{opacity:1}
+.still *{transition:none!important}
+.ends{display:flex;justify-content:space-between;background:var(--ink);color:var(--card);font-weight:700;padding:0 12px 10px}
+#move{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;gap:8px;margin-bottom:12px;text-align:center;font-weight:700;font-size:18px}
+#move button{height:52px;border:2px solid var(--ink);border-radius:6px;background:var(--card);display:grid;place-items:center}
+#move button[aria-disabled=true]{opacity:.35}
+#move svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .go{display:block;width:100%;min-height:52px;border:0;border-radius:6px;background:var(--red);color:#fff;font-weight:700;font-size:18px}
-#reveal h2:focus{outline:0}
-.stage{margin:12px calc(50% - 50vw) 0;overflow-x:auto;overscroll-behavior-x:contain;background:var(--wall)}
-.stage svg{display:block;margin:auto}
-.stage text{font-family:Barlow,system-ui,sans-serif;font-weight:700;font-size:13px}
-.fig{animation:in .35s both}
-@keyframes in{from{opacity:0;transform:translateY(14px)}}
-.plain{display:block;margin:10px auto;min-height:44px;padding:0 18px;background:none;border:2px solid var(--ink);border-radius:6px;font-weight:700}
-#rows{list-style:none;margin:12px 0 14px;padding:0;background:var(--card);border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.plain{display:block;margin:0 auto 12px;min-height:44px;padding:0 18px;background:none;border:2px solid var(--ink);border-radius:6px;font-weight:700}
+#rows{list-style:none;margin:0 0 14px;padding:0;background:var(--card);border:2px solid var(--ink);border-radius:6px;overflow:hidden}
 #rows li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;border-top:1px solid #17130a2e}
 #rows li:first-child{border:0}
-#rows .num{min-height:62px}
+#rows .num{align-self:stretch;min-height:62px;display:grid;place-items:center;background:var(--ink);color:var(--wall);font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif}
 #rows div{padding:7px 10px 7px 12px;font-size:14px}
 #rows b{display:block;font-size:17px;line-height:1.25}
 #rows .res{text-align:right;padding-left:0;white-space:nowrap}
 .miss{color:var(--red);font-weight:700}.hit{font-weight:700}
 .note{font-size:14px;margin:0 0 14px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<section id="play">
-  <h1>Line up the Georges</h1>
-  <p>Drag or use the arrows. You get one guess.</p>
-  <p class="end">Shortest</p>
-  <ol id="list"></ol>
-  <p class="end">Tallest</p>
-  <button class="go" id="submit">Submit my lineup</button>
-</section>
-<section id="reveal" hidden>
-  <h2 id="score" tabindex="-1"></h2>
+<div class="wrap">
+  <h1 id="title" tabindex="-1"></h1>
   <p id="remark"></p>
-  <div class="stage" id="stage" tabindex="0" role="img"></div>
+</div>
+<div class="stage" id="stage"><div id="room"><svg id="wall" aria-hidden="true"></svg><ol id="line"></ol></div></div>
+<div class="ends"><span>Shortest</span><span>Tallest</span></div>
+<div class="wrap" id="play">
+  <div id="move">
+    <button id="left" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span id="who"></span>
+    <button id="right" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <button class="go" id="submit">Submit my lineup</button>
+</div>
+<div class="wrap" id="reveal" hidden>
   <button class="plain" id="zoom"></button>
   <ol id="rows"></ol>
-  <p class="note">Silhouettes are original, generic figures. The highest point of each one, hair and ears included, sits at the listed height.</p>
+  <p class="note">Heights run to the top of the head and hair, so hats poke above the line.</p>
   <button class="go" id="again">Play again</button>
-</section>
-<div id="say" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+</div>
+<div id="say" aria-live="polite"></div>
 </main>
 <script>
 {
 /* ===== THE CAST: edit this list to swap characters =====
-   name     shown on the card          short   label in the lineup
-   inches   height, sets the answer    figure  a key from FIGURES below
-   estimate true = marked "Estimate"   note    where the number comes from */
+   name     full name                      short   label on the line
+   inches   height, sets the answer        figure  a key from FIGURES below
+   estimate true = marked "Estimate"       note    where the number comes from
+   photo    optional image for the face circle, in place of the drawn one.
+            Use only pictures you have the right to publish. */
 const CAST = [
-  {name:'George Shrinks',       short:'Shrinks',    inches:3,  figure:'child',   estimate:false, note:'Height from the TV series'},
-  {name:'Curious George',       short:'Curious',    inches:24, figure:'monkey',  estimate:true,  note:'No official height found'},
-  {name:'George Pig',           short:'Pig',        inches:29, figure:'piglet',  estimate:false, note:'Peppa Pig World park'},
-  {name:'George Costanza',      short:'Costanza',   inches:65, figure:'stocky',  estimate:true,  note:'Based on the actor'},
-  {name:'George Jetson',        short:'Jetson',     inches:70, figure:'spaceman',estimate:true,  note:'Described as average height'},
-  {name:'George Clooney',       short:'Clooney',    inches:71, figure:'suit',    estimate:false, note:'Commonly listed height'},
-  {name:'George Washington',    short:'Washington', inches:74, figure:'colonial',estimate:false, note:'Mount Vernon'},
-  {name:'George of the Jungle', short:'Jungle',     inches:75, figure:'wild',    estimate:true,  note:'Based on the film actor'},
+  {name:'George Shrinks',       short:'Shrinks',       inches:3,    figure:'child',     estimate:false, note:'Height from the TV series'},
+  {name:'George Pig',           short:'Pig',           inches:29,   figure:'piglet',    estimate:false, note:'Peppa Pig World park'},
+  {name:'George Costanza',      short:'Costanza',      inches:64.5, figure:'stocky',    estimate:true,  note:"The actor's IMDb height"},
+  {name:'George R.R. Martin',   short:'R.R. Martin',   inches:66,   figure:'writer',    estimate:false, note:'IMDb'},
+  {name:'George Takei',         short:'Takei',         inches:68,   figure:'actor',     estimate:false, note:'IMDb'},
+  {name:'George Harrison',      short:'Harrison',      inches:70,   figure:'guitarist', estimate:false, note:'IMDb'},
+  {name:'George Washington',    short:'Washington',    inches:74,   figure:'general',   estimate:false, note:'Mount Vernon'},
+  {name:'George of the Jungle', short:'of the Jungle', inches:75.5, figure:'wild',      estimate:true,  note:"The film actor's IMDb height"},
+  {name:'George Foreman',       short:'Foreman',       inches:76,   figure:'boxer',     estimate:false, note:'IMDb'},
 ];
 
-/* Original silhouettes. Each is drawn 100 units tall (0 = top, 100 = floor), w wide. */
+/* Silhouettes. Each is 100 units tall (0 = top, 100 = floor) and w wide.
+   crown  units of hat above the top of the head   head  [x, y, radius] shown in the face circle
+   The first four are original generic figures. The rest are traced from artwork made for this game. */
 const limb = (d, w) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const shape = d => `<path d="${d}"/>`;
 const man = ({sh=8.5, wa=6.5, hip=6.8, arm=3.4, elbow=1.2, hand=0, head=4.5}) => {
@@ -101,176 +119,244 @@ const man = ({sh=8.5, wa=6.5, hip=6.8, arm=3.4, elbow=1.2, hand=0, head=4.5}) =>
     + side(1) + side(-1);
 };
 const FIGURES = {
-  child:{w:46, art:`<path d="M10 19Q9 2 23 0Q37 1 36 19Q35 35 23 35Q11 35 10 19Z"/><path d="M8 17Q9 1 24 0Q33 0 37 9L42 14Q30 13 22 14Z"/>`
+  child:{head:[23, 20, 24], w:46, art:`<path d="M10 19Q9 2 23 0Q37 1 36 19Q35 35 23 35Q11 35 10 19Z"/><path d="M8 17Q9 1 24 0Q33 0 37 9L42 14Q30 13 22 14Z"/>`
     + shape('M19 32h8v5q8 1 8 8l1 24H10l1-24q0-7 8-8Z') + limb('M33 42L41 31L42 20', 5.5) + limb('M13 42L7 54L8 65', 5.5)
     + shape('M10.500 66h25l-1 28q4 2 3 6H25l-1-24h-2l-1 24H8q-1-4 3-6Z')},
-  monkey:{w:66, art:`<ellipse cx="30" cy="19" rx="15" ry="19"/><circle cx="14" cy="19" r="6.500"/><circle cx="46" cy="19" r="6.500"/><ellipse cx="30" cy="54" rx="13" ry="21"/>`
-    + limb('M21 42L9 56L11 74', 6) + limb('M39 42L50 55L48 73', 6) + limb('M24 68L18 82L22 95', 7.5) + limb('M36 68L42 82L38 95', 7.5)
-    + shape('M12 100q0-7 8-7h6v7Zm36 0q0-7-8-7h-6v7Z') + limb('M38 68Q60 84 61 62Q61 48 54 50Q50 53 55 57', 3.2)},
-  piglet:{w:66, art:`<ellipse cx="30" cy="24" rx="19" ry="18"/><ellipse cx="28" cy="61" rx="20" ry="25"/>`
+  piglet:{head:[35, 23, 25], w:66, art:`<ellipse cx="30" cy="24" rx="19" ry="18"/><ellipse cx="28" cy="61" rx="20" ry="25"/>`
     + shape('M42 17Q50 19 57 18Q61 18 61 25Q61 33 57 33Q48 33 42 36Z') + shape('M13 20Q9 9 15 0Q26 3 28 12Z') + shape('M30 10Q34 1 44 1Q47 10 41 18Z')
     + limb('M15 50L8 64', 7) + limb('M41 50L51 60', 7) + shape('M11 76h14v18l2 6H11Zm19 0h14v18l2 6H30Z') + limb('M9 72Q1 74 2 67Q4 62 7 66Q8 71 1 76', 2)},
-  stocky:{w:28, art:man({sh:9.4, wa:9.8, hip:8.8, arm:4, elbow:1.8, hand:-.6, head:4.9}) + shape('M4.500 36h19l.5 15h-20Z') + shape('M9.300 5Q14-.8 18.700 5Z')},
-  spaceman:{w:28, art:man({sh:8, wa:5.6, hip:5.8, arm:3, elbow:2, hand:1.5}) + shape('M9.500 7Q8 0 15 0Q20 0 18.700 6Z')
-    + shape('M6 14Q6 11 8.500 11Q11 11 11 14V22H6Zm11 0Q17 11 19.500 11Q22 11 22 14V22H17Z') + shape('M7.800 40h12.400l1 14h-14.400Z')},
-  suit:{w:28, art:man({sh:9, wa:6.8, hip:7, arm:3.5, elbow:1, hand:.2}) + shape('M9.300 7Q8.500 0 14 0Q20 0 18.700 7Z') + shape('M7.500 34h13l1.800 20H15l-1-4-1 4H5.700Z')},
-  colonial:{w:31, art:man({sh:8.6, wa:6.4, hip:6, arm:3.6, elbow:1.4, hand:1}) + shape('M9 8Q8 0 14 0Q20 0 19 8l1.500 2-2 3h-9l-2-3Z')
-    + shape('M7.500 34h13L25 73q-4 2-7 0L14 52l-4 21q-3 2-7 0Z') + limb('M24.500 48L28 99', 1.3) + `<circle cx="24.500" cy="47" r="1.900"/>`},
-  wild:{w:29, art:man({sh:10.4, wa:6.8, hip:7, arm:4.3, elbow:1.6, hand:-.3, head:4.8})
+  stocky:{head:[14, 10, 11.5], w:28, art:man({sh:9.4, wa:9.8, hip:8.8, arm:4, elbow:1.8, hand:-.6, head:4.9}) + shape('M4.500 36h19l.5 15h-20Z') + shape('M9.300 5Q14-.8 18.700 5Z')},
+  wild:{head:[14.3, 10, 11.5], w:29, art:man({sh:10.4, wa:6.8, hip:7, arm:4.3, elbow:1.6, hand:-.3, head:4.8})
     + shape('M7 18Q5.500 11 8 5Q10 0 14.500 0Q19.500 .5 20.500 6Q22.500 12 21 18L18.500 15.500L14 16.500L9.500 15.500Z') + shape('M6.800 46h14.400l.8 20h-7l-1-9-1 9h-7Z')},
+  actor:{head:[16.5, 10, 12], w:36.0, art:shape('M15.3 0.2C15.2 0.2 14.7 0.5 14.2 0.7C13.4 1.1 12 2.2 11.6 2.9C11.4 3.4 11 8.5 11.2 10.2C11.3 12.5 11.4 12.8 12.2 14.4C13.2 16.4 13 16.7 8.3 18.8C5.1 20.3 4.8 20.5 4.4 21.2C4 22 2.4 28.8 1.8 32.4C1.7 33.5 1.3 35.5 1.1 36.8C0.9 38.2 0.6 40.6 0.5 42.3C0.4 44 0.2 45.5 0.2 45.8C-0.2 46.7 0 53.6 0.3 54.1C0.6 54.6 0.7 54.7 0.5 55.4C0.2 56.7 2.3 60.1 3.8 60.8C4.6 61.2 4.6 61.9 3.9 65.1C3.5 67.2 3.4 70.3 3.7 73.6C3.8 75 3.8 75.3 3.5 76.3C3.2 77.3 3.2 77.5 3.4 79.1C3.6 80.1 3.7 82.2 3.8 84.9C3.8 88.2 3.9 89.1 4.1 89.6C5.2 92.1 4.9 93.4 2.8 95.2C1.5 96.4 0.8 97.5 0.8 98.7C0.8 100 0.8 100 2.5 100C4.8 100 6.1 99.2 7.6 97.1C7.7 96.9 8.5 96.2 9.2 95.8C10 95.3 10.7 94.8 10.8 94.6C11.1 94.1 11 89.1 10.7 87.8C10.4 86.7 10.4 86.3 10.5 83.8C10.6 82.2 10.7 79.5 10.7 77.7C10.8 74.3 10.9 73.9 11.4 73.1C11.6 72.7 11.7 72 11.8 70.6C12 68.4 12.4 66.7 13.3 64.3C15 60 15.3 60.2 15.9 66.3C16.1 67.7 16.3 69.8 16.4 70.9C16.9 74.6 17 75.9 16.9 76.2C16.9 76.3 16.8 77.9 16.7 79.7C16.6 81.5 16.4 83.6 16.2 84.5C15.8 87.2 15.8 90.6 16.3 91.6C16.5 92 16.7 92.9 16.8 93.4C16.8 94.2 17 94.6 17.4 95.3C17.8 95.8 18 96.4 18.2 97.2C18.3 97.8 18.5 98.6 18.8 99.1L19.2 100 21.3 100C23.8 100 24 99.9 24 98.1C24 96.9 23.9 96.5 22.8 94.9C21.8 93.3 21.7 93 22.2 91.4C22.7 89.8 22.8 89.2 22.4 88.4C22.1 87.9 22.1 87.7 22.3 87C23.1 84.2 23.2 83.9 23.8 80.3C24.1 78.2 24.1 77.2 24 76.6C23.9 76.3 23.8 74.6 23.7 72.7C23.7 69.1 23.7 68.8 24.5 66.7C24.8 65.9 24.8 65.3 24.8 62.8C24.8 59.5 25 58.7 25.8 57.7C26.1 57.4 26.4 57 26.5 56.7C26.9 56 27.8 55.8 29.6 55.9C31.8 56.1 32 56 32 54.1C32 52.8 32 52.6 32.7 51.2C34 48.6 35 45.7 35.5 43.1C35.6 42.5 35.8 41.7 35.8 41.3C36.2 39.7 35.9 36.5 35.4 35.2C35.1 34.6 34.8 33.6 34.7 33.1C34.4 31.7 33.9 30.1 33.3 28.9C33.1 28.2 32.7 27.2 32.6 26.5C32.3 25.3 31.3 21.9 31 21C30.8 20.7 29.4 19.9 28.3 19.5C26 18.8 20.7 15.7 20.5 14.9C20.5 14.6 21 13.1 21.7 11.8C22.6 10 22.9 8.6 22.5 7.8C22.4 7.6 22.2 6.6 22.1 5.5C21.9 2.6 21.5 2 19 0.6C17.8 0 16 -0.2 15.3 0.2').replace('/>', ' fill-rule="evenodd"/>')},
+  general:{head:[18.5, 9.5, 12.5], w:42.3, crown:4, art:shape('M14 0.2C13.8 0.2 13.2 0.4 12.7 0.6C11.5 0.9 10.4 1.5 10.4 1.9C10.3 2.2 11.6 4.4 12.5 5.5C13.4 6.4 13.4 7.1 12.6 8.7C11.9 10 11.9 10.4 12.3 10.9C12.5 11.1 12.6 11.6 12.7 12.7C12.8 14.4 12.6 14.2 14.7 14.7C16.1 15 16.5 16.3 15.4 17.3C13.4 19.1 12.2 20.8 12.2 21.7C12.2 21.9 11.9 22.6 11.5 23.4C10.8 24.8 10.5 26.1 9.9 30.2C9.7 31.2 9.5 32.5 9.3 33.1C8.9 34.3 9 34.8 9.6 36.8C10.1 38.2 10.1 38.2 9.8 39.6C9.6 40.3 9.4 41.2 9.4 41.6C9.3 43 8.8 45.9 8.6 46.1C8.3 46.5 7.9 46.2 6.9 44.9C5.8 43.5 5.6 43.3 5.2 43.8C4.7 44.2 4.8 45.3 5.4 45.3C5.5 45.3 5.9 45.8 6.3 46.4C6.6 46.9 7.1 47.8 7.5 48.2C8.1 49.1 8.1 49.5 7.4 49.8C6.6 50.2 5.8 49.7 5 48.3C4.4 47.2 4.3 47.5 4.9 48.7C5.4 49.6 6.1 50.2 6.9 50.2C7.4 50.2 8 50.7 7.9 51.1C7.3 53.2 7.1 57.7 7.5 59.9C7.7 61.1 6.6 67.3 5.6 70.1C4.9 72.1 4.8 73.7 5.3 75.1C5.5 75.6 5.8 76.5 5.8 76.9C6 78.1 6.2 78.4 7.2 79.2C7.7 79.5 8.2 80 8.2 80.1C8.9 82.6 8.9 92.8 8.2 94.2C7.1 96.1 3.9 98.6 2.1 98.9C0.8 99.1 0 99.4 0 99.7C0 100 0.8 100 7.3 100L14.6 100 14.8 99.1C14.8 98.5 14.8 97.9 14.6 97.2C14.4 96.6 14.2 95.6 14.2 95.1C14.1 94.5 14 94 14 93.9C13.8 93.6 14.2 90.1 14.5 88.6C15 86.5 15.1 86.4 17.1 86.4C19.2 86.3 19.1 86.2 19.6 88.9C20.2 92.1 20.2 92.1 23.2 91.9L25.4 91.8 25.3 92.9C25 95.1 24.8 95.5 22.7 98.1C22.2 98.6 21.6 99.2 21.3 99.4C20.9 99.7 20.7 99.9 20.7 99.9C20.7 100 23.1 100 26 100L31.4 100 31.3 98.8C31.2 98.2 31.1 97.5 31 97.2C30.7 96.4 30.5 94.8 30.5 93.1C30.5 90.9 30.5 90.9 32.9 91.1C35.4 91.3 36 91.2 37.4 90.8C39.1 90.2 39.1 90.1 38.7 88.5C38.1 86.5 38.1 86.6 39.3 86.6C41.7 86.5 42.8 85.5 42.1 83.8C42 83.5 41.8 82.7 41.7 82C41.6 81.3 41.3 80.2 41.1 79.5C40.9 78.9 40.5 77.6 40.3 76.8C40.1 75.4 39.6 73.9 38.7 71.8C38.6 71.5 38.5 71 38.5 70.6C38.5 70.2 38.3 69.6 38 69C37.5 68.3 37.5 68 37.6 67.4C37.7 66.4 36.6 62.2 35.4 58.7C33.2 52.2 33.2 52.1 32.7 49C32.4 47 32.1 45.6 31.9 45.1C31.3 44 31.5 43.8 33.3 42.5C39.3 38 39.6 37.2 37 31.5C34.9 26.7 34.3 25.3 34.1 24.1C33.6 21.7 32 19.6 29.9 18.4C29.1 18 28.6 17.7 28.5 17.4C28.2 16.5 27.6 14.7 27.6 14.5C27.5 14.3 27.6 14.1 27.9 14C28.5 13.8 28.6 13.5 28.3 12.9C28.1 12.6 28 12.2 28 12C28 11.2 27.4 10.9 26.8 11.3C26 11.8 25.6 11.6 25.7 10.8C25.8 10.5 25.9 9.9 26 9.4C26.1 8.4 26 8.5 27.2 8C28.4 7.4 28.6 7.1 28.5 5.7C28.3 3.4 27 1.7 25.5 1.7C25 1.7 24.5 1.5 24.1 1.3C23.2 0.8 21.6 0.3 20.8 0.4C20.3 0.5 19.8 0.4 19.3 0.3C18.5 0 14.8 -0.1 14 0.2').replace('/>', ' fill-rule="evenodd"/>')},
+  boxer:{head:[21, 9.5, 12], w:39.8, art:shape('M19.9 0.2C19.9 0.4 19.6 0.5 19.2 0.6C18.4 0.7 16.4 2.5 15.9 3.5C14.8 5.8 15 9.1 16.4 10.8C17 11.5 17.2 12.6 17 13.7C16.9 14.3 16.2 14.8 14.3 15.3C8 17.2 6.9 18.1 5.8 21.9C5.6 22.4 5.4 22.9 5.2 23.1C4.6 23.6 3.2 25.6 3.2 25.9C3.2 26.1 3 26.5 2.8 27C2.6 27.4 2.2 28.4 1.9 29.1C1.3 31.1 0.9 32.2 0.5 33C0.1 34 -0.2 39.7 0.2 40.3C0.7 41.3 1.5 44.9 1.5 46.4C1.5 46.7 1.7 47.3 1.9 47.6C2.2 48.2 2.2 48.2 1.8 49.5C1.2 51.3 1 54.1 1.5 55C2.2 56.3 3 56.6 5.4 56.3C7.6 56.1 8 55.9 8.7 55.3C9.7 54.2 10 54.4 10.2 57C10.3 58.4 10.4 58.9 11 60.1C11.4 61.2 11.7 62 11.8 63.1C12 64.8 12.8 69.4 13 70.6C13.2 71.6 13.2 75 13 75.9C11.7 81.5 11.9 87.6 13.4 92.3C14.1 94.4 14.5 96.4 14.6 98.2L14.8 99.9 16.2 100C18.1 100 19.6 99.4 19.4 98.7C19.3 98.4 19.3 97.7 19.3 97C19.2 96.1 19.1 95.5 18.8 94.9C18.5 94.1 18.5 93.9 18.6 92.9C18.8 91.4 18.8 87.3 18.6 82.3C18.5 78.4 18.5 78.4 19 76.3C20.1 71.9 20.7 68.3 21 64.8C21.3 61 21.7 60.5 22.8 62.5C23 62.9 23.7 63.8 24.3 64.5C25.5 65.9 26.1 66.9 26.8 69C27.1 69.8 27.5 70.8 27.7 71.3C28.5 72.9 28.3 73.8 26.8 76.3C25.8 77.9 25.7 78.3 25.5 80.3C25.3 82.5 25.1 83.8 24.7 85.5C24.5 86.4 24.2 87.4 24.2 87.8C23.9 89.2 23.3 90.2 22.1 91.4C19.5 94 19.6 94.9 22.7 97.9C23.1 98.4 23.7 99 23.9 99.4C24.2 100 24.2 100 26.6 100C28.6 100 29 100 29.1 99.7C29.3 99.2 29.1 98.5 28.6 97.8C28.3 97.4 28.1 96.8 28 96.3C27.9 95.9 27.8 94.9 27.7 94.1C27.4 92.7 27.4 92.7 28.1 92C28.6 91.5 28.7 91.2 28.9 90.2C29.2 88.6 29.4 88.4 30 87.7C31.3 86.3 31.4 86 31.2 85.5C31 85 31.1 84.3 31.6 83.2C31.7 82.9 32 82 32.3 81C33 78.9 34.1 76 35.1 73.8C36 71.9 36 71.9 35.7 68.2C35.5 65.4 35.3 63.4 34.9 61.6C34.5 59.6 34.7 58.8 35.7 58.8C36.3 58.8 38 57.9 38.6 57.3C40.6 55.4 40.2 52.4 37.6 49.7C37 49 36.7 48.6 36.7 48.3C36.7 47.6 36.2 46.4 35.7 45.9C35.1 45.3 35.1 45 34.8 41.3C34.7 38.6 34.6 38.1 33.7 35.7C33.5 35.2 33.1 33.6 32.9 32.3C32.6 30.9 32.2 29.2 32.1 28.6C31.9 27.6 31.9 27.4 32.2 25.9C33.1 21.6 31.5 19.4 25.9 17.4C23.7 16.6 23.3 16 24.1 14.9C25.1 13.5 25.7 11.7 26 9.8C26.1 9 26.3 8.4 26.6 8C27.3 7 27.3 4.5 26.6 3.2C26.1 2.1 23.9 0.3 22.9 0.1C21.7 -0.1 20 0 19.9 0.2M8.6 31.4C8.4 31.6 7.7 32.4 7 33.2C5.6 34.9 5.7 34.3 5.9 39.1C6.1 42.3 6 42.2 7.2 43C7.4 43.2 7.6 43.5 7.6 44.1C7.8 46 8.5 45.2 9.3 41.8C10 39.1 10 39.1 9.8 35.8C9.5 30.9 9.4 30.5 8.6 31.4').replace('/>', ' fill-rule="evenodd"/>')},
+  writer:{head:[25, 10, 12], w:45.3, crown:1.5, art:shape('M23.6 0.2C23.3 0.3 22.8 0.5 22.5 0.7C22.3 0.8 21.6 1.2 21 1.4C19.7 1.9 18.4 3 18.2 3.7C18 4.6 18.4 6.6 18.9 7.2C19.5 7.8 19.7 8.7 19.6 9.6C19.5 9.9 19.5 10.5 19.4 10.9C19.3 11.2 19.4 12.1 19.5 12.8C19.8 14.3 19.8 14.2 17.4 15.6C13.8 17.5 13.8 17.6 12.4 21.9C10.3 28.6 10.3 28.3 10.2 30.7C10.1 31.9 9.9 33.7 9.8 34.6C9.6 35.5 9.5 37 9.4 38C9.4 39 9.2 40.6 9.1 41.6C8.4 46.1 8.9 50.6 10.2 51.9C10.9 52.7 11 53.2 10.8 56.1C10.8 56.5 10.9 57.1 11.1 57.4C11.4 58.1 11.5 58.3 11.3 62.4C11.2 65.6 11.2 67 11.3 67.8C11.6 69.4 11.1 72.8 10.2 74.8C8.8 77.9 8.2 80.2 8.1 82.7C8 85 7.1 85.7 3.4 86C0.9 86.3 0 86.8 0 88C0 89.6 3.9 90.8 7.4 90.3C9.2 90 9.3 90 10.4 90.3C11.6 90.7 13.5 90.8 14 90.5C14.9 90 15.4 87.6 15.1 85.9C14.7 83.9 14.9 83.4 15.8 84.2C16.4 84.8 16.8 84.8 16.9 84.3C17.7 81.1 18.1 77.6 18.3 74C18.5 70.7 19 68.8 19.9 67.5C20.2 67.1 20.8 66.1 21.2 65.4C22.3 63.2 22.2 63 23.9 69.7C25 73.9 25.6 76.5 26.4 81.4C27.3 86.6 27.2 86.3 28.6 86.7C29.2 86.9 29.8 87.2 29.8 87.3C30.9 89.5 30.8 90.7 29.5 91.3C28.2 91.8 28 92.3 28.9 92.9C29.7 93.3 29.7 93.7 28.8 96.6C27.9 99.4 28.2 100 30.5 100C33.1 100 35.1 98.5 35.4 96.3C35.4 95.7 35.5 94.9 35.6 94.4C35.7 93.9 35.6 92.9 35.4 91.8C35.1 89.9 35.1 89.9 35.5 89.2C35.9 88.5 36.3 85.1 37.2 76.7C37.4 75.7 37 73.3 36.4 71.3C36.2 70.7 36.1 69.9 36.1 68.7C36.2 67.2 36.1 66.9 35.8 66.2C35.2 65.2 35.2 64.5 35.7 63.7C36.1 63.1 36.1 63.1 35.8 61.7C35.5 60.5 35.5 59.8 35.8 58.5C35.9 58 38.4 56.8 38.9 57C39.2 57.2 39.3 57.1 39.7 56.7C39.9 56.4 40.2 56.2 40.3 56.2C41.1 56.2 42.1 54.7 42.2 53.5L42.3 52.3 43.5 52.2C44.9 52.1 44.9 52.1 44.1 50.5C43.4 49.2 43.4 48.7 43.8 45.5C43.9 44.9 44.1 43.1 44.3 41.6C44.8 37.8 45 36.6 45.2 36.4C45.7 35.8 44.7 27.2 43.7 23.6C42 17.2 41.8 17 38.8 15.3C37 14.3 35.9 13.8 33.4 13.1C31.6 12.6 30.1 10.7 31.1 10.1C31.6 9.8 31.6 9.2 31.1 8.6C30.8 8.2 30.7 7.8 30.6 6.6C30.4 3.6 29.4 1.4 28 1.1C27.7 1 27.2 0.8 26.8 0.5C26.1 0 25 -0.1 23.6 0.2').replace('/>', ' fill-rule="evenodd"/>')},
+  guitarist:{head:[10, 9, 11.5], w:26.0, art:shape('M7.2 0.4C3.7 2.7 2.9 9.7 6 11.3C6.3 11.4 6.7 11.9 7 12.4C7.3 12.9 7.6 13.4 7.7 13.5C8 13.9 7 16 6.3 16.6C5.6 17.2 3.7 18.1 2.2 18.5C-0.2 19.2 -0.1 19 0.3 24.3C0.6 28.5 1.6 31.5 3.1 33.2C3.8 33.9 3.9 35.5 3.5 38.3C3.4 39 3.2 41 3.2 42.7C3.1 44.4 3 45.9 2.9 46C2.7 46.5 3.1 57.8 3.4 59.6C4 63.6 4.7 70.5 4.7 73C4.7 74 4.7 76.7 4.8 79.1C4.9 81.5 5 84.9 5 86.7L4.9 90 5.6 90.7L6.4 91.3 5.5 92.7C4.7 93.8 4.2 94.4 3.2 95.1C1.9 96.1 1.6 96.5 1.4 97.8C1.3 99 2.1 99.3 4.3 98.7C6.2 98.2 6.4 98 6.9 97.3C7.2 96.8 7.4 96.7 7.8 96.7C9.8 96.7 11.1 94.4 10.4 92.2C10.2 91.4 10.2 91.2 10.4 90.6C10.9 89.3 11.4 78.9 11.1 76.1C10.9 73.9 11.1 69.6 11.5 66.4C11.7 65 11.8 63.2 11.8 62.4C11.8 61.6 11.9 60.6 12 60.2C12.1 59.8 12.2 58.6 12.3 57.6C12.4 55.1 13 54.3 13 56.5C13 57.6 13.4 60.6 13.8 61.5C13.9 61.9 14 62.6 14 63C14 63.4 14.1 64.2 14.2 64.7C14.3 65.2 14.5 67.1 14.7 68.9C14.9 70.8 15.1 72.6 15.3 73C15.5 73.6 15.5 74.5 15.4 78.1C15.2 85 15.7 90.9 16.5 92C16.8 92.4 16.8 92.8 16.8 93.7C16.9 95.4 17.3 96.5 18.1 97C18.6 97.4 18.9 97.7 19 98.1C19.4 99.6 23.2 100.8 23.8 99.7C24.4 98.5 24.2 97.8 22.6 95.8C20.8 93.6 20.3 92.3 20.9 91.5C21.2 91 21.6 81.8 21.7 72.4C21.8 67.1 21.9 64.9 22.1 63.4C22.4 61.6 22.4 60.8 22.2 55.3C22 48.4 21.9 48.8 23.5 48.2C24.7 47.7 24.7 47.7 24.3 45.3C24.2 44.3 23.9 42.4 23.7 41.1C23.5 39.8 23.2 38.2 23 37.7C22.5 36 22.5 35.8 23.8 35.5C25.8 35.1 26.6 31.6 25.5 27.4C25.4 26.6 25.1 25.5 25.1 24.8C25 24 24.9 23.5 24.6 23.1C24.3 22.7 24.2 22.5 24.3 22C24.3 21.6 24.3 21.2 24.1 20.8C24 20.4 23.8 19.9 23.8 19.6C23.8 18.3 23.5 18 19.9 16.7C17.7 15.9 16.9 15.5 16.1 14.7C15.7 14.3 15.1 13.8 14.8 13.6C13.9 13 13.9 12.7 14.6 11.4C16.3 8.4 16 4 14 2.6C13.7 2.4 13.3 1.9 13.1 1.7C12.8 1.1 12.2 0.8 11.4 0.6C11.1 0.5 10.8 0.4 10.7 0.2C10.3 -0.2 7.9 -0.1 7.2 0.4').replace('/>', ' fill-rule="evenodd"/>')},
 };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const ft = n => n < 12 ? `${n} in` : `${Math.floor(n/12)} ft${n%12 ? ` ${n%12} in` : ''}`;
+const inch = n => `${Math.floor(n) || ''}${n % 1 ? '½' : ''}`;
+const ft = n => n < 12 ? `${inch(n)} in` : `${Math.floor(n/12)} ft${n%12 ? ` ${inch(n%12)} in` : ''}`;
+const N = CAST.length, tallest = Math.max(...CAST.map(c => c.inches));
 const answer = CAST.map((_, i) => i).sort((a, b) => CAST[a].inches - CAST[b].inches);
 const right = (id, pos) => CAST[id].inches === CAST[answer[pos]].inches; // ties count either way
-const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-let order = [], done = false, big = false, drag = null;
+const FLOOR = 130, TINTS = ['#fffdf4', '#ffb3a7', '#a9dcf0'];            // FLOOR = height of the black strip
+const line = $('line'), room = $('room'), items = [];
+let order = [], done = false, big = false, drag = null, picked = null, G, timers = [];
 
-/* ---------- sorting ---------- */
-const list = $('list'), items = [];
-list.style.height = `calc(var(--row)*${CAST.length})`;
+/* ---------- geometry: one scale (k = pixels per inch) for everybody ---------- */
+function measure() {
+  const view = document.documentElement.clientWidth, W = Math.min(view, 900) * (big ? 2.1 : 1);
+  const axis = 24, minCol = 36;
+  const wide = c => FIGURES[c.figure].w * c.inches / (100 - (FIGURES[c.figure].crown || 0));
+  const cols = k => answer.map(i => Math.max(minCol, wide(CAST[i]) * k * .92)); // neighbours may overlap a little
+  const sum = a => a.reduce((t, v) => t + v, 0);
+  let k = big ? 12 : Math.max(1.6, Math.min(12, innerHeight * .55 / tallest));
+  while (k > .5 && sum(cols(k)) > W - axis - 6) k -= .02;
+  const col = (W - 12) / N, face = Math.min(64, col - 3), end = Math.min(big ? 54 : 44, 34 + W/90);
+  const c = cols(k), spare = (W - axis - 6 - sum(c)) / N;
+  let x = axis;
+  const mid = c.map(w => { const m = x + (w + spare)/2; x += w + spare; return m; });
+  const floor = Math.round(face*1.3 + 8 + (tallest + 3)*k);
+  G = {W, k, col, face:done ? Math.min(end, 34 + spare) : face, floor, mid, z:i => CAST[i].inches * k / (100 - (FIGURES[CAST[i].figure].crown || 0))};
+}
+
+/* ---------- the line ---------- */
+const bust = c => {
+  if (c.photo) return `<img alt="" src="${esc(c.photo)}">`;
+  const F = FIGURES[c.figure], [x, y, r] = F.head;
+  return `<svg viewBox="${x-r} ${y-r} ${2*r} ${2*r}" color="#17130a" fill="#17130a" aria-hidden="true">${F.art}</svg>`;
+};
 CAST.forEach((c, id) => {
   const li = document.createElement('li');
-  li.innerHTML = `<div class="card"><span class="num"></span><span class="name">${esc(c.name)}</span>
-    <button data-d="-1" aria-label="Move ${esc(c.name)} up">${icon('M5 15l7-7 7 7')}</button>
-    <button data-d="1" aria-label="Move ${esc(c.name)} down">${icon('M5 9l7 7 7-7')}</button></div>`;
-  items[id] = li;
-  // Arrows act on finger-up: browsers drop the click from a quick tap right after a drag.
-  // The click handler stays for keyboards and screen readers.
-  li.querySelectorAll('button').forEach(b => {
-    const step = () => move(id, order.indexOf(id) + +b.dataset.d, true, b);
-    let last = -1e9;
-    b.onpointerup = e => {
-      if (e.button || drag || !b.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
-      last = e.timeStamp; step();
-    };
-    b.onclick = e => { if (e.timeStamp - last > 700) step(); };
-  });
-  li.onpointerdown = e => {
-    if (e.target.closest('button') || e.button || drag) return;
-    e.preventDefault();
-    const h = li.offsetHeight, top = list.getBoundingClientRect().top;
-    drag = {id, h, pid:e.pointerId, grab:e.clientY - top - order.indexOf(id)*h, y:e.clientY};
-    li.setPointerCapture(e.pointerId);
-    li.classList.add('drag');
-    follow(); drag.raf = requestAnimationFrame(edge);
+  li.tabIndex = 0;
+  li.innerHTML = `<span class="face" style="background:${TINTS[id % 3]}">${bust(c)}</span><span class="tag">${esc(c.short)}</span>`;
+  items[id] = li; line.append(li);
+  li.onfocus = () => { if (!done) pick(id); };
+  li.onkeydown = e => {
+    const d = {ArrowLeft:-1, ArrowRight:1}[e.key];
+    if (d && !done) { e.preventDefault(); step(id, d); }
   };
-  li.onpointermove = e => { if (drag?.pid === e.pointerId) { drag.y = e.clientY; follow(); } };
+  li.onpointerdown = e => {
+    if (done || e.button || drag) return;
+    e.preventDefault(); pick(id);
+    const x0 = room.getBoundingClientRect().left;
+    drag = {id, pid:e.pointerId, grab:e.clientX - x0 - slot(order.indexOf(id)), from:e.clientX, on:false};
+    li.setPointerCapture(e.pointerId);
+  };
+  li.onpointermove = e => {
+    if (drag?.pid !== e.pointerId) return;
+    if (!drag.on && Math.abs(e.clientX - drag.from) < 4) return; // a tap only picks
+    drag.on = true; li.classList.add('drag');
+    const x = Math.max(slot(0), Math.min(slot(N-1), e.clientX - room.getBoundingClientRect().left - drag.grab));
+    const to = Math.round((x - slot(0)) / G.col);
+    if (to !== order.indexOf(id)) { put(id, to); place(); }
+    li.style.transform = `translateX(${x}px)`;
+  };
   li.onpointerup = li.onpointercancel = li.onlostpointercapture = e => {
     if (drag?.pid !== e.pointerId) return;
-    cancelAnimationFrame(drag.raf); drag = null;
+    const was = drag.on; drag = null;
     li.classList.remove('drag'); settle();
-    say(`${c.name}, position ${order.indexOf(id)+1}`);
+    if (was) tell(id);
   };
 });
+const slot = i => 6 + i*G.col;
 const say = t => { $('say').textContent = t; };
-function follow() {
-  const {id, h, grab, y} = drag, max = (order.length-1)*h;
-  const pos = Math.max(0, Math.min(max, y - list.getBoundingClientRect().top - grab));
-  const to = Math.round(pos/h);
-  if (to !== order.indexOf(id)) move(id, to);
-  items[id].style.transform = `translateY(${pos}px)`;
+const tell = id => say(`${CAST[id].name}, position ${order.indexOf(id)+1} of ${N}`);
+const put = (id, to) => { order.splice(order.indexOf(id), 1); order.splice(to, 0, id); };
+function pick(id) {
+  picked = id;
+  items.forEach((li, i) => li.classList.toggle('on', i === id));
+  $('who').textContent = id === null ? 'Tap a George to pick one' : CAST[id].name;
+  const at = order.indexOf(id);
+  $('left').setAttribute('aria-disabled', id === null || at === 0);
+  $('right').setAttribute('aria-disabled', id === null || at === N-1);
 }
-function edge() { // scroll the page when a card is held near the top or bottom edge
-  if (!drag) return;
-  const by = drag.y < 50 ? -6 : drag.y > innerHeight - 50 ? 6 : 0;
-  if (by) { scrollBy(0, by); follow(); }
-  drag.raf = requestAnimationFrame(edge);
+function step(id, d) {
+  const to = order.indexOf(id) + d;
+  if (id === null || to < 0 || to >= N) return;
+  put(id, to); settle(); tell(id);
 }
-function place() {
+for (const [b, d] of [['left', -1], ['right', 1]]) {
+  // Act on finger-up: browsers drop the click from a quick tap right after a drag.
+  // The click handler stays for keyboards and screen readers.
+  let last = -1e9;
+  $(b).onpointerup = e => {
+    if (e.button || drag || !$(b).contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+    last = e.timeStamp; step(picked, d);
+  };
+  $(b).onclick = e => { if (e.timeStamp - last > 700) step(picked, d); };
+}
+function place() { // put every face where it belongs, on the line or on a head
   order.forEach((id, i) => {
-    const li = items[id], [up, down] = li.querySelectorAll('button');
-    if (drag?.id !== id) li.style.transform = `translateY(calc(var(--row)*${i}))`;
-    li.querySelector('.num').textContent = i + 1;
-    up.setAttribute('aria-disabled', i === 0);
-    down.setAttribute('aria-disabled', i === order.length - 1);
+    const li = items[id], F = li.firstChild, tag = li.lastChild, at = answer.indexOf(id);
+    li.style.width = G.col + 'px'; li.style.height = G.face + FLOOR - 30 + 'px';
+    li.style.top = G.floor - G.face - 4 + 'px';
+    F.style.width = F.style.height = G.face + 'px';
+    tag.style.top = G.face + 14 + 'px';
+    li.setAttribute('aria-label', `${CAST[id].name}, position ${(done ? at : i)+1} of ${N}`);
+    if (drag?.on && drag.id === id) return;
+    li.style.transform = `translateX(${done ? G.mid[at] - G.col/2 : slot(i)}px)`;
   });
 }
 function settle() { // keep the reading order the same as the visual order
   const f = document.activeElement;
   place();
-  order.forEach((id, i) => { if (list.children[i] !== items[id]) list.insertBefore(items[id], list.children[i] || null); });
-  if (list.contains(f) && f !== document.activeElement) f.focus({preventScroll:true});
-}
-function move(id, to, final, btn) {
-  if (to < 0 || to >= order.length) return;
-  order.splice(order.indexOf(id), 1); order.splice(to, 0, id);
-  if (!final) return place();
-  btn?.focus({preventScroll:true}); settle();
-  say(`${CAST[id].name}, position ${to+1}`);
+  (done ? answer : order).forEach((id, i) => { if (line.children[i] !== items[id]) line.insertBefore(items[id], line.children[i] || null); });
+  if (line.contains(f) && f !== document.activeElement) f.focus({preventScroll:true});
+  if (!done) pick(picked);
 }
 function shuffle() {
   order = CAST.map((_, i) => i);
-  do for (let i = order.length-1; i > 0; i--) {
+  do for (let i = N-1; i > 0; i--) {
     const j = Math.floor(Math.random()*(i+1)); [order[i], order[j]] = [order[j], order[i]];
   } while (order.filter(right).length > 2); // never start nearly solved
 }
 
-/* ---------- reveal ---------- */
-function draw() {
-  if (!done) return;
-  const view = document.documentElement.clientWidth, W = Math.min(view, 900) * (big ? 2.1 : 1);
-  const n = answer.length, axis = 26, minCol = 27, gap = 3;
-  const tallest = Math.max(...CAST.map(c => c.inches));
-  const wide = c => FIGURES[c.figure].w * c.inches / 100;
-  const cols = answer.map(i => CAST[i]);
-  const used = k => cols.reduce((t, c) => t + Math.max(minCol, wide(c)*k + gap), 0);
-  let k = 12; while (k > .5 && used(k) > W - axis - 6) k -= .02; // k = pixels per inch, the same for everyone
-  const top = 22, floor = top + tallest*k, H = floor + 112, spare = (W - axis - 6 - used(k)) / n;
+/* ---------- the wall and the reveal ---------- */
+function paint() {
+  measure();
+  const {W, k, floor, mid} = G, H = floor + FLOOR;
+  room.style.width = W + 'px'; room.style.height = H + 'px';
   let s = '';
   for (let f = 1; f*12 <= tallest + 4; f++) {
     const y = floor - f*12*k;
-    s += `<path d="M0 ${y}H${W}" stroke="#17130a" stroke-width="1" opacity=".55"/><path d="M0 ${y+6*k}H${W}" stroke="#d9a400"/><text x="4" y="${y-3}">${f}'</text>`;
+    s += `<path d="M0 ${y}H${W}" stroke="#17130a" opacity=".55"/><path d="M0 ${y+6*k}H${W}" stroke="#d9a400"/>${12*k > 24 || f%2 === 0 ? `<text x="4" y="${y+4.5}" stroke="#ffcf33" stroke-width="5" paint-order="stroke">${f}'</text>` : ''}`;
   }
-  s += `<rect y="${floor}" width="${W}" height="112" fill="#17130a"/>`;
-  let x = axis, tiny = '';
-  cols.forEach((c, i) => {
-    const w = Math.max(minCol, wide(c)*k + gap) + spare, m = x + w/2, F = FIGURES[c.figure], z = c.inches*k/100, ok = right(order[i], i);
-    s += `<g class="fig" data-in="${c.inches}" style="animation-delay:${i*90}ms"><g color="#17130a" fill="#17130a" transform="translate(${m - F.w*z/2} ${floor - 100*z}) scale(${z})">${F.art}</g></g>`;
-    s += `<text transform="translate(${m-4.5} ${floor+8}) rotate(90)" fill="#fffdf4">${esc(c.short)}</text>`;
-    s += ok ? `<circle cx="${m}" cy="${floor+97}" r="10" fill="#ffcf33"/><path d="M${m-5} ${floor+97}l3.500 4 6-8" fill="none" stroke="#17130a" stroke-width="2.500"/>`
-            : `<circle cx="${m}" cy="${floor+97}" r="9" fill="none" stroke="#ff8d85" stroke-width="2"/><path d="M${m-3.5} ${floor+93.5}l7 7m0-7l-7 7" stroke="#ff8d85" stroke-width="2.500"/>`;
-    if (c.inches*k < 30) { // too small to spot: ring them, and add a labelled magnifier
-      const r = 31, cx = Math.max(m, r + 30), cy = floor - 47*k, mag = Math.max(2, Math.round(40/(c.inches*k))), zz = mag*z, ring = c.inches*k/2 + 6;
-      tiny += `<g id="lens"><path d="M${m} ${floor - c.inches*k/2 - ring}L${cx-4} ${cy+r}" stroke="#c3201f" stroke-width="2"/><circle cx="${m}" cy="${floor - c.inches*k/2}" r="${ring}" fill="none" stroke="#c3201f" stroke-width="2"/>
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fffdf4" stroke="#c3201f" stroke-width="3"/><g color="#17130a" fill="#17130a" transform="translate(${cx - F.w*zz/2} ${cy-50*zz}) scale(${zz})">${F.art}</g>
-        <text x="${cx}" y="${cy-r-19}" text-anchor="middle" stroke="#ffcf33" stroke-width="4" paint-order="stroke">${esc(c.short)}<tspan x="${cx}" dy="14">${mag}x zoom</tspan></text></g>`;
-    }
-    x += w;
-  });
-  $('stage').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}${tiny}</svg>`;
-  $('zoom').textContent = big ? 'See the whole lineup' : 'Take a closer look';
+  s += `<rect y="${floor}" width="${W}" height="${FLOOR}" fill="#17130a"/>`;
+  if (done) {
+    s += `<clipPath id="above"><rect width="${W}" height="${floor}"/></clipPath><g clip-path="url(#above)">`;
+    let marks = '', lens = '';
+    answer.forEach((id, i) => {
+      const c = CAST[id], F = FIGURES[c.figure], z = G.z(id), m = mid[i], t = i/(N-1);
+      const shade = `rgb(${[[118,23],[88,19],[8,10]].map(([a, b]) => Math.round(a + (b-a)*t))})`; // light to dark, shortest to tallest
+      s += `<g class="fig" data-i="${i}" data-in="${c.inches}" data-crown="${F.crown || 0}" style="transform:translateY(${100*z+4}px)"><g color="${shade}" fill="${shade}" transform="translate(${m - F.w*z/2} ${floor - 100*z}) scale(${z})">${F.art}</g></g>`;
+      const y = floor + FLOOR - 14;
+      marks += right(order[i], i) ? `<circle cx="${m}" cy="${y}" r="10" fill="#ffcf33"/><path d="M${m-5} ${y}l3.500 4 6-8" fill="none" stroke="#17130a" stroke-width="2.500"/>`
+        : `<circle cx="${m}" cy="${y}" r="9" fill="none" stroke="#ff8d85" stroke-width="2"/><path d="M${m-3.5} ${y-3.5}l7 7m0-7l-7 7" stroke="#ff8d85" stroke-width="2.500"/>`;
+      const h = c.inches*k;
+      if (h < 30) { // too small to spot: ring them, and add a labelled magnifier
+        const r = 27, cx = Math.max(m, r + 26), next = CAST[answer[i+1]], up = (next && next.inches < 48 ? next.inches*k : 0) + G.face + r + 12, cy = floor - Math.max(62*k, up), mag = Math.max(2, Math.round(38/h)), zz = mag*z;
+        lens += `<path d="M${m} ${floor - h - 5}L${cx} ${cy+r}" stroke="#c3201f" stroke-width="2"/><circle cx="${m}" cy="${floor - h/2}" r="${h/2 + 6}" fill="none" stroke="#c3201f" stroke-width="2"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fffdf4" stroke="#c3201f" stroke-width="3"/><g color="#17130a" fill="#17130a" transform="translate(${cx - F.w*zz/2} ${cy-50*zz}) scale(${zz})">${F.art}</g>
+          <text x="${cx}" y="${cy-r-7}" text-anchor="middle" stroke="#ffcf33" stroke-width="4" paint-order="stroke">${mag}x zoom</text>`;
+      }
+    });
+    s += `</g><g class="late">${marks}${lens}</g>`;
+  }
+  const w = $('wall');
+  w.setAttribute('width', W); w.setAttribute('height', H); w.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  w.innerHTML = s;
+  place();
+  if (!done) items.forEach(li => { li.firstChild.style.transform = ''; li.firstChild.style.transitionDelay = ''; });
 }
-function reveal() {
-  done = true; big = false;
-  const hits = order.filter(right).length, n = order.length;
-  $('play').hidden = true; $('reveal').hidden = false;
-  $('score').textContent = `${hits} of ${n} in the right spot`;
-  $('remark').textContent = hits === n ? 'Perfect lineup. Case closed.' : hits >= 5 ? 'Sharp eye, detective.' : hits >= 2 ? 'A few Georges slipped past you.' : 'The Georges got away with it.';
-  $('stage').setAttribute('aria-label', 'Lineup at true scale, shortest to tallest: ' + answer.map(i => `${CAST[i].name}, ${ft(CAST[i].inches)}`).join('; '));
+function rise(stagger) { // silhouettes come up from the floor, each carrying its face
+  document.querySelectorAll('.fig').forEach(g => {
+    const i = +g.dataset.i, id = answer[i], F = items[id].firstChild, delay = `${i*stagger}ms`;
+    g.style.transitionDelay = F.style.transitionDelay = delay;
+    g.style.transform = 'none';
+    F.style.transform = `translateY(${-100*G.z(id)}px)`;
+  });
+}
+const later = (f, ms) => timers.push(setTimeout(f, ms));
+function jump() { // show the finished lineup with no animation
+  room.classList.add('still', 'done', 'shown'); paint(); rise(0);
+  room.getBoundingClientRect(); requestAnimationFrame(() => room.classList.remove('still'));
+}
+function reveal(quick) {
+  if (done) return;
+  done = true; big = false; drag = null;
+  quick = quick === true || matchMedia('(prefers-reduced-motion:reduce)').matches;
+  items.forEach(li => { li.classList.remove('on', 'drag'); li.tabIndex = -1; });
+  $('play').hidden = true;
+  if (quick) { settle(); jump(); return finish(); }
+  $('title').textContent = 'Checking the lineup'; $('remark').textContent = 'Everyone to their real spot.';
+  room.classList.add('done');
+  paint();                                   // 1. faces slide into the right order
+  later(() => rise(150), 850);               // 2. silhouettes rise
+  later(() => { settle(); finish(); }, 850 + 150*(N-1) + 950);
+}
+function finish() {
+  const hits = order.filter(right).length;
+  room.classList.add('shown');
+  $('title').textContent = `${hits} of ${N} in the right spot`;
+  $('remark').textContent = hits === N ? 'Perfect lineup. Case closed.' : hits >= 5 ? 'Sharp eye, detective.' : hits >= 2 ? 'A few Georges slipped past you.' : 'The Georges got away with it.';
+  $('zoom').textContent = 'Take a closer look';
   $('rows').innerHTML = answer.map((id, i) => {
     const c = CAST[id], ok = right(id, order.indexOf(id));
     return `<li><span class="num">${i+1}</span><div><b>${esc(c.name)}</b>${c.estimate ? 'Estimate. ' : ''}${esc(c.note)}</div>
       <div class="res"><b>${c.estimate ? 'about ' : ''}${ft(c.inches)}</b><span class="${ok ? 'hit' : 'miss'}">${ok ? '✓ Correct' : `✗ You said ${order.indexOf(id)+1}`}</span></div></li>`;
   }).join('');
-  draw(); scrollTo(0, 0); $('score').focus({preventScroll:true});
+  $('reveal').hidden = false; $('title').focus({preventScroll:true});
 }
-function play() {
-  done = false; shuffle(); settle();
-  $('reveal').hidden = true; $('play').hidden = false; scrollTo(0, 0);
+function table() { // back to the empty wall with the faces on the line
+  timers.forEach(clearTimeout); timers = [];
+  done = false; big = false; room.classList.add('still'); room.classList.remove('done', 'shown');
+  $('title').textContent = 'Line up the Georges';
+  $('remark').textContent = 'Drag into height order. You get one guess.';
+  items.forEach(li => { li.tabIndex = 0; });
+  $('reveal').hidden = true; $('play').hidden = false;
+  picked = null; paint(); settle(); scrollTo(0, 0);
+  room.getBoundingClientRect(); requestAnimationFrame(() => room.classList.remove('still'));
 }
+const play = () => { shuffle(); table(); };
 $('submit').onclick = reveal;
 $('again').onclick = play;
-$('zoom').onclick = () => { big = !big; draw(); $('stage').scrollLeft = 0; };
+$('zoom').onclick = () => { big = !big; jump(); $('stage').scrollLeft = 0; $('zoom').textContent = big ? 'See the whole lineup' : 'Take a closer look'; };
 let seen = document.documentElement.clientWidth;
-addEventListener('resize', () => { const w = document.documentElement.clientWidth; if (w !== seen) { seen = w; draw(); } });
+addEventListener('resize', () => {
+  const w = document.documentElement.clientWidth;
+  if (w === seen) return; // phones fire resize when the address bar moves
+  seen = w;
+  if (done) { timers.forEach(clearTimeout); timers = []; settle(); jump(); if ($('reveal').hidden) finish(); } else paint();
+});
 
 function start(d) {
-  const ok = Array.isArray(d?.order) && d.order.length === CAST.length && CAST.every((_, i) => d.order.includes(i));
+  const ok = Array.isArray(d?.order) && d.order.length === N && CAST.every((_, i) => d.order.includes(i));
   if (!ok) return play();
-  order = d.order; settle(); if (d.done) reveal();
+  order = d.order; table(); if (d.done) reveal(true);
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({order, done}));
